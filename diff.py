@@ -87,22 +87,6 @@ def export(old, new, target):
     return counts
 
 
-if __name__ == "__main__":
-    import tkinter as tk
-    from tkinter import filedialog, messagebox
-    root = tk.Tk()
-    root.withdraw()
-    files = []
-    for title in ("选择旧版 PDF", "选择新版 PDF"):
-        path = filedialog.askopenfilename(title=title, filetypes=[("PDF", "*.pdf")])
-        if not path:
-            raise SystemExit
-        files.append(path)
-    target = filedialog.asksaveasfilename(title="另存差异 PDF（请用新文件名）", initialfile="diff.pdf", defaultextension=".pdf", confirmoverwrite=False)
-    if target:
-        try:
-            removed, added = export(*files, target)
-        except Exception as exc:
-            messagebox.showerror("导出失败", str(exc))
-        else:
-            messagebox.showinfo("文字差异已导出", f"删除 {removed}，新增 {added}（按英文单词、汉字和标点计）。仅比较文字。\n{target}")
+if __name__ == '__main__':
+    from gui import window
+    window(export).mainloop()

@@ -1,31 +1,55 @@
-﻿# PDF Revision Diff · PDF 文字差异
+# PDF Revision Diff
 
-Compare two text PDFs locally and save a side-by-side PDF with highlights and bookmarks. No account or server required.
+[下载 Windows x64 免安装版](https://github.com/y9295915-pixel/pdf-revision-diff/releases/download/v1.1.0/PDFRevisionDiff-1.1.0-windows-x64.zip) · [示例报告](output/pdf/sample.pdf) · [更新记录](CHANGELOG.md) · [AGPL-3.0](LICENSE)
 
-[查看模拟论文对照样例](output/pdf/sample.pdf) · [下载发布包](https://github.com/y9295915-pixel/pdf-revision-diff/releases/latest)
+在本机比较两版 PDF，导出带有增删标记和改动页书签的对照报告。无需上传文档。
 
-## Windows 快速开始
+![选择旧版和新版 PDF 的桌面窗口](docs/window.png)
 
-1. 下载并解压 ZIP。安装带 Tkinter 的 Python 3.11，确保终端能运行 `python`。
-2. 在解压目录打开终端，运行 `python -m pip install -r requirements.txt`。
-3. 双击 `start.cmd`，依次选择旧版、新版，再指定一个尚不存在的 PDF 文件名。
+## Windows 使用方法
 
-To run from source, install Python with Tkinter, run `python -m pip install -r requirements.txt`, then `python diff.py`. Choose the original, revision and a new output filename. Run `python -B test_diff.py` for the self-test. Tested on Windows with Python 3.11 and PyMuPDF 1.28.2.
+1. 下载 Windows x64 ZIP 并完整解压。双击 PDFRevisionDiff.exe，保留同目录的 _internal 文件夹。程序未签名，可先对照发布页的 SHA256SUMS.txt 核验下载文件。
+2. 拖入两份 PDF，或点击左右按钮分别选择文件。也可用 Tab 和空格操作。确认旧版在左、新版在右，必要时点击「交换」。
+3. 点击「导出对照 PDF」，使用新文件名保存。打开报告的书签面板即可跳转到改动页。
 
-## 如何阅读
+![左栏红色删除线，右栏绿色下划线，页边短线标记修改行](docs/report.png)
 
-左侧红色删除线标出删除，右侧绿色下划线标出新增。页边短线标出改动行，PDF 书签可跳转至改动页。顶栏统计全文，两栏分别统计本页。英文单词、数字串、小数、单个汉字和标点各算一个单位，连续高亮可能包含多个单位。
+顶栏显示全文计数，两栏显示本页计数。英文单词、数字串、小数、单个汉字和标点各计一个单位，连续高亮可能包含多个单位。
 
-## 使用边界
+**分享前请检查两版内容，报告会保留已删除的原文。** 仅比较可提取文字，忽略图片、格式和纯空白。纯图像页请先做 OCR。文字跨页匹配，页面按页码并排。多栏、断词、页眉页脚和大幅重排可能影响对照。重复文字多的长文档可能较慢。
 
-- 比较时跨页匹配文字，展示时按相同页码并排。大幅重排后左右内容可能错位。
-- 忽略图片、格式和纯空白变化。纯图像页请先做 OCR。多栏、页眉页脚和断词可能影响结果，重复文字较多的长文档可能较慢。
-- 文件在本地处理。导出包含两个版本的页面内容，包括已删除文字。分享前请检查。
+## English
 
-The report includes both versions, including deleted text. It compares extractable text only. Review before sharing.
+Compare two text PDFs locally. Extract the entire Windows x64 archive and run PDFRevisionDiff.exe. The interface is in Chinese. Drop the original on the left and the revision on the right, then use the bottom-right button to save a new file. Red strikeouts show removals, green underlines show additions. Bookmarks point to changed pages. Both versions remain visible. Review before sharing.
 
-## 项目与依赖
+## 从源码运行 / Run from source
 
-独立工具，灵感来自 [Stirling-PDF #6531](https://github.com/Stirling-Tools/Stirling-PDF/issues/6531)，与 Stirling-PDF 无隶属关系。
+Windows x64, Python 3.11 with Tkinter. Run these commands in the source directory.
 
-[PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html) 单独安装，采用 AGPL 或商业许可。此源码包不含该依赖。项目自身尚未指定开源许可证。
+~~~powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python diff.py
+~~~
+
+也可以双击 start.cmd。要在 Python 里调用，可使用以下接口，返回删除和新增的文字单位数。
+
+~~~python
+from diff import export
+removed, added = export("old.pdf", "new.pdf", "comparison.pdf")
+~~~
+
+## 测试和打包 / Test and build
+
+~~~powershell
+.venv/Scripts/python -B test_diff.py
+.venv/Scripts/python -B test_gui.py
+.venv/Scripts/python -m pip install pyinstaller==6.22.3
+.venv/Scripts/python build.py
+~~~
+
+## License
+
+PDF Revision Diff is free software under [GNU AGPL version 3 only](LICENSE), without warranty. See [third-party notices and corresponding source](THIRD_PARTY.md). 项目允许使用、修改和商用。分发及提供修改版网络服务时请遵守 AGPL 的相关源码提供义务。
+
+Independent tool inspired by [Stirling-PDF #6531](https://github.com/Stirling-Tools/Stirling-PDF/issues/6531). No affiliation with Stirling-PDF.
