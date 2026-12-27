@@ -1,0 +1,113 @@
+﻿name: Windows release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact: ${{ steps.exe.outputs.artifact-id }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: version
+        shell: pwsh
+        run: |
+          $v = python -c "from version import VERSION; print(VERSION)"
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -ne "refs/tags/v$v") { throw 'Tag/version mismatch' }
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - run: python -m venv .venv
+      - run: .venv/Scripts/python -m pip install -r requirements.txt pyinstaller==6.22.3
+      - run: .venv/Scripts/python -B test_diff.py
+      - run: .venv/Scripts/python -B test_gui.py
+      - run: .venv/Scripts/python build.py
+      - name: Check metadata and archive source
+        shell: pwsh
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          $info = (Get-Item dist/PDFRevisionDiff/PDFRevisionDiff.exe).VersionInfo
+          if ($info.ProductName -ne 'PDF Revision Diff' -or $info.ProductVersion -ne $v) { throw 'Invalid metadata' }
+          git archive --prefix="pdf-revision-diff-$v/" -o "dist/pdf-revision-diff-$v-source.zip" HEAD
+      - uses: actions/upload-artifact@v4
+        id: exe
+        with:
+          name: executable
+          path: dist/PDFRevisionDiff/PDFRevisionDiff.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-build
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: SignPath/github-action-submit-signing-request@c92b958760219087e01f8d67a1669ed57afe2627 # v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-exe
+          path: signed/PDFRevisionDiff.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [build, sign]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-build
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-exe
+          path: signed
+      - name: Verify signature and publish
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $zip = "release/PDFRevisionDiff-$env:VERSION-windows-x64.zip"
+          $src = "release/pdf-revision-diff-$env:VERSION-source.zip"
+          Expand-Archive $zip unpacked
+          $exe = 'unpacked/PDFRevisionDiff/PDFRevisionDiff.exe'
+          Copy-Item signed/PDFRevisionDiff.exe $exe -Force
+          $sig = Get-AuthenticodeSignature $exe
+          $info = (Get-Item $exe).VersionInfo
+          if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(^|, )O="?SignPath Foundation"?(,|$)' -or $info.ProductName -ne 'PDF Revision Diff' -or $info.ProductVersion -ne $env:VERSION) { throw 'Unexpected signer or product' }
+          Compress-Archive unpacked/PDFRevisionDiff $zip -Force
+          Get-FileHash $zip,$src | ForEach-Object { $_.Hash.ToLower() + '  ' + (Split-Path $_.Path -Leaf) } | Set-Content release/SHA256SUMS.txt -Encoding ascii
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/blob/$env:GITHUB_REF_NAME"
+          gh release create $env:GITHUB_REF_NAME --repo $env:GITHUB_REPOSITORY --verify-tag $zip $src release/SHA256SUMS.txt --generate-notes --notes "Windows x64 portable PDF comparison tool. Extract the full ZIP. [Code signing policy]($url/README.md#code-signing-policy) · [Source and licenses]($url/THIRD_PARTY.md)"

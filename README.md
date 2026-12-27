@@ -53,3 +53,12 @@ removed, added = export("old.pdf", "new.pdf", "comparison.pdf")
 PDF Revision Diff is free software under [GNU AGPL version 3 only](LICENSE), without warranty. See [third-party notices and corresponding source](THIRD_PARTY.md). 项目允许使用、修改和商用。分发及提供修改版网络服务时请遵守 AGPL 的相关源码提供义务。
 
 Independent tool inspired by [Stirling-PDF #6531](https://github.com/Stirling-Tools/Stirling-PDF/issues/6531). No affiliation with Stirling-PDF.
+
+## Code signing policy
+
+The v1.1.0 Windows build is unsigned. We are seeking admission to the SignPath Foundation program. Planned attribution upon acceptance: Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). No certificate has been issued for this project yet.
+
+- Author, reviewer of external contributions and release approver: [y9295915-pixel](https://github.com/y9295915-pixel). External changes require review. Release approval is manual and requires MFA.
+- Only the project's own executable built from a version tag by GitHub Actions is submitted for signing. Third-party binaries are excluded. See the [release checklist](RELEASING.md).
+- Privacy: This application processes documents locally. It does not collect telemetry or send documents or personal information to network services. Signing uses the build artifact, never user documents.
+- Uninstall: close the application and delete the extracted folder. Keep exported reports outside that folder.

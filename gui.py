@@ -1,4 +1,5 @@
 ﻿from pathlib import Path
+from version import VERSION
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from concurrent.futures import ThreadPoolExecutor
@@ -89,7 +90,7 @@ def window(export):
     head = tk.Frame(root, bg=ink, padx=28, pady=19)
     head.pack(fill="x")
     label(head, "PDF Revision Diff", "white", 16, "bold").pack(side="left")
-    label(head, "本地处理    /    v1.1.0", "#c9dfef").pack(side="right")
+    label(head, f"本地处理    /    v{VERSION}", "#c9dfef").pack(side="right")
     main = tk.Frame(root, bg=root["bg"], padx=28, pady=24)
     main.pack()
     label(main, "比较两份 PDF", ink, 18, "bold").pack(anchor="w")
